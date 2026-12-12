@@ -1,6 +1,6 @@
 # Harborfall: Handoff Guide
 
-Written 2026-11-11 at the end of Phase 7, and brought up to date at the end of Phase 36. Phases 0 to 17 by Claude Fable 5.2; Phases 18 to 36 by Claude Opus 5.5.
+Written 2026-11-11 at the end of Phase 7, and brought up to date at the end of Phase 37. Phases 0 to 17 by Claude Fable 5.2; Phases 18 to 37 by Claude Opus 5.5.
 
 This is the one document to read when you come back to the project, or when you hand it to a new helper, human or AI. It says what exists, how to run and check it, how we worked, and what is still unproven. `ROADMAP.md` says what could come next.
 
@@ -8,8 +8,8 @@ This is the one document to read when you come back to the project, or when you 
 
 - **What it is:** a small Anno-style city builder that runs in a desktop browser. Two islands, 13 buildings, 9 goods, three kinds of resident. You win at 100 Workers, in about 30 minutes, and can play on to 100 Artisans in about 20 more. Workshops need staff, who come from your residents, and can be closed for a while. Four scenarios offer other goals, with medals for speed. A harbour brings a trade ship to sell surplus and buy what is short, at prices that fall as you sell. Carts carry goods by road to the warehouses and materials to the workshops, so where you build matters. After the win a second island opens across the water, with its own goods, and your own ship carries goods between the two. Vineyards grow only there, and Artisans want the wine. The game saves itself.
 - **How it is made:** plain JavaScript, with no framework, no build step and nothing to install except Node. All game rules are in five data files. All art is drawn by code.
-- **Size:** about 21,400 lines of code, tests, tools and data. The whole project is 196 files, counting documents and screenshots.
-- **State:** Phases 0 to 36 are done. 652 automated tests pass.
+- **Size:** about 24,800 lines of code, tests, tools and data. The whole project is 222 files, counting documents and screenshots.
+- **State:** Phases 0 to 37 are done. 665 automated tests pass. Where Playwright is installed, one command runs the browser checks.
 - **Where:** the folder `Harborfall` in your Documents, and the private GitHub repository `tokn-millennial/harborfall`, branch `main`.
 
 ## 2. What to read, in order
@@ -43,19 +43,20 @@ These are typed in a terminal opened in the project folder. A helper runs them f
 
 | Command | What it does | A good result |
 |---|---|---|
-| `node --test` | Runs all 652 automated tests. A few seconds. | `pass 652`, `fail 0` |
+| `node --test` | Runs all 665 automated tests. About half a minute. | `pass 665`, `fail 0` |
 | `node tools/bot.mjs` | A bot plays a whole game with no screen and prints a report. | Wins in 28.9 minutes, no long waits. |
 | `node tools/bot.mjs careless` | The same, with a sloppier build order. | Wins in 31.9 minutes. |
 | `node tools/bot.mjs bread-first` | The same, with a reckless opening. | Wins in 58.7 minutes. Slower than the target, which is a known open issue. The point is that it recovers. |
-| `node tools/bot.mjs standard --seed 42` | The standard order on a different island. | Wins in 25.9 minutes. |
-| `node tools/bot.mjs artisans` | Plays past the win to the goal after it. | Wins at 28.9 minutes, then 100 Artisans at 55.2. |
+| `node tools/bot.mjs standard --seed 42` | The standard order on a different island. | Wins in 26.0 minutes. |
+| `node tools/bot.mjs artisans` | Plays past the win to the goal after it. | Wins at 28.9 minutes, then 100 Artisans at 59.4. |
 | `node tools/bot.mjs standard --difficulty hard` | The standard order on Hard. Also `easy`. | Wins in 37.0 minutes. |
-| `node tools/bot.mjs merchant` | The standard order with a harbour, selling wood and fish. | Wins in 31.9 minutes. |
+| `node tools/bot.mjs merchant` | The standard order with a harbour, selling wood and fish. | Wins in 31.5 minutes. |
 | `node tools/bot.mjs village` | The Fishing village scenario, with the build order written for it. Also `guild`. | Wins in 11.0 minutes, gold medal. `guild`: 21.1, gold. |
 | `node tools/bot.mjs standard --scenario short-handed` | Any build order in any scenario. | Wins in 30.5 minutes, gold medal. |
 | `node tools/pace.mjs` | Estimates how long a person takes, by adding human delays. | All games inside 25 to 40 minutes. |
 | `node tools/tune.mjs` | Tries changed numbers side by side without editing the data files. | A table to compare. |
 | `node tools/print-map.mjs` | Prints the island as text. | A map. |
+| `node tools/browser-checks.mjs` | Runs the two browser checks below in a browser with no window: every build order through the real buttons, each compared with the bot's game, then random input. About half a minute. Needs Playwright, which Claude's cloud computers have and yours does not (Q12). | `10 passed, 0 failed, 1 not checked`. The one not checked is the vintners order (D400). |
 
 Two more checks run inside the browser. Open the test page `http://localhost:5173/?fresh&paused`, which starts a new game with no title screen, its clock stopped, and never saves, so the checks cannot harm your saved game. Press F12, click Console, and paste:
 
@@ -66,6 +67,8 @@ Two more checks run inside the browser. Open the test page `http://localhost:517
 - **Thousands of random clicks and keys.** It should report no errors.
 
   `const { monkey } = await import('/tools/ui-monkey.js'); monkey(window.harborfall, { actions: 5000, seed: 1 });`
+
+**Where Playwright is installed,** as on Claude's cloud computers, `node tools/browser-checks.mjs` runs both checks with no window, for every build order, and says pass or fail (Phase 37). On your computer it says that Playwright is missing and stops. The two checks above still work by hand.
 
 **The rule we kept:** after any change, the tests pass and the bot still wins before anything is called done. After any change to a screen, the two browser checks are run again.
 
@@ -153,11 +156,11 @@ If the helper starts in a different folder, tell it the project is in `Documents
 
 | Claim | Status | Evidence |
 |---|---|---|
-| The rules work as the spec says | **Proven** | 652 automated tests. |
+| The rules work as the spec says | **Proven** | 665 automated tests. |
 | A saved game comes back exactly | **Proven** | Saved, loaded and played-on games end identical to never-saved ones, in tests and in the browser. |
 | The game cannot leave you permanently stuck | **Proven** for the cases tested | Tests for zero coins, and bot wins from three bad openings. |
 | A win takes 25 to 40 minutes | **Proven for a bot,** estimated for a person | Bot: 28.9 minutes since materials travel (29.3 in Phase 19, 28.6 before carts). With guessed human delays, before carts: 29 to 35. |
-| Every button and click does what it should | **Strong evidence** | A script won through the real UI and ended in exactly the bot's game. Random input found no errors. |
+| Every button and click does what it should | **Strong evidence** | Seven of the eight build orders, played through the real UI, end in the bot's game. The village order differs only in its undo history (D399). The vintners order cannot be played through the UI yet (D400). Random input found no errors. One command checks all of it (Phase 37). |
 | A person can play it by hand | **Confirmed by you** | You played for about 40 minutes on 2026-11-12. You have not said whether you won or how long a win took. |
 | It is fun and clear | **Unknown** | No script can tell. |
 | It runs smoothly on your screen | **Confirmed by you** | You said so on 2026-11-13, after 40 minutes of play. I cannot measure it: my test browser draws slowly. |
@@ -168,7 +171,7 @@ If the helper starts in a different folder, tell it the project is in `Documents
 | The staff rule is noticed, understood and fair | **Unknown** | Nobody has played with it. It is felt mainly after the win. |
 | Closing a building works and can be undone exactly | **Proven** | Tests, including random closes and reopens each undone at once, and the real buttons in the browser. |
 | "Close for now" is found and understood | **Unknown** | Nobody has played with it. |
-| Every scenario can be won, and the standard game is untouched by them | **Proven for a bot** | Each is won for gold at a brisk and a typical pace and for silver at a slow one. Two were also won through the real buttons, identical to the bot. |
+| Every scenario can be won, and the standard game is untouched by them | **Proven for a bot** | Each is won for gold at a brisk and a typical pace and for silver at a slow one. Two were also won through the real buttons, identical to the bot. The vintners scenario cannot be played through them yet. |
 | The medal times suit a person, and the scenarios are fun | **Unknown** | The times come from a bot. Nobody has played a scenario. |
 | Trade cannot be used to get rich, and leaves the standard game alone | **Proven for a bot** | No trading build order beats the standard one, a check on paper holds for every building, and the standard game is identical with or without trade in the data. |
 | The harbour is worth building, and its orders are easy to set | **Unknown** | Nobody has played with it. |
@@ -207,11 +210,10 @@ Open today. Fixed problems are in `TESTLOG.md` and `PLAYTEST.md`.
 - Changing a rule in the data files makes a saved game unusable until it is changed back.
 - Two tabs open on the game overwrite each other's save.
 - A continued game starts at 1x with no tool picked.
-- Undo takes back only your last action, and only for 30 seconds of game time.
+- Undo goes back at most 10 actions, each only within 30 seconds of game time.
 - After 100 Artisans there are no more goals.
 - The second act is the first act with one more need. It adds length, not a new idea.
 - A reckless opening still wins, but takes over 50 minutes.
-- Roads bend once per drag. Shift flips the corner.
 - The first-game guide is ten fixed steps. It does not adapt to how you play, and no first-time player has tried it.
 - Some shortcut letters are arbitrary (I for Sawmill, E for Warehouse, G for Farm), because W A S D and C move the view.
 - Nobody has listened to the sounds. They are simple tones made by code, with a sea in the background and no music.
@@ -226,6 +228,7 @@ Open today. Fixed problems are in `TESTLOG.md` and `PLAYTEST.md`.
 - On Hard, a reckless opening (farms and a bakery before any house) strands the town until something is demolished.
 - Easy does not make a good build order faster. It forgives a bad one.
 - The game uses about 90 MB more memory than before the art.
+- At 1280 pixels wide, with the fonts on Claude's cloud computer, the names "Warehouse" and "Lumberjack" run past the edges of their buttons. Not checked with your fonts (Phase 37).
 - Top bar icons are small. Names show on wide windows and on hover. Under 1460 pixels wide the storage limit is not shown: a good at its limit turns amber.
 
 **Design limits chosen on purpose** (`ARCHITECTURE.md` section 9)
@@ -235,7 +238,8 @@ Open today. Fixed problems are in `TESTLOG.md` and `PLAYTEST.md`.
 - Forest never runs out.
 
 **Testing**
-- The two browser checks are run by hand from the console.
+- The browser checks run with one command only where Playwright is installed. On your computer they are still pasted into the console by hand.
+- The click-through script cannot settle or build on the second island, or give orders to your own ship. So the vintners order, and the part of the artisans order after the win, are not checked through the buttons.
 - Desktop browsers only. No touch support.
 
 ## 10. Things a helper should know about this computer
@@ -244,6 +248,7 @@ Open today. Fixed problems are in `TESTLOG.md` and `PLAYTEST.md`.
 - **A game server is often already running** on port 5173, started by you from `start-game.bat`. A helper should use it and never stop it.
 - **Windows shell quoting is fragile.** Commands with apostrophes or nested quotes get mangled. Write a small script file and run that.
 - **An AI helper's built-in test browser may be slow or hidden,** drawing about one frame a second. Timing and smoothness cannot be judged there. Speed must be measured by forcing the browser to finish drawing. A timing that looks too good is probably measuring nothing (`TESTLOG.md`, Phase 7).
+- **Claude's cloud computers** have Playwright and a browser with no window, so `node tools/browser-checks.mjs` works there. No server of yours runs there; the checks start their own on a free port.
 - **The GitHub command-line tool is not installed.** Ordinary `git push` works, using the sign-in Windows has saved.
 - **The repository is private, and should stay so until cleaned.** The documents contain your first name and folder paths, and the commit history carries the name and email your Git uses. See roadmap item E1 before publishing anything.
 
@@ -264,4 +269,4 @@ Open today. Fixed problems are in `TESTLOG.md` and `PLAYTEST.md`.
 | Commit | A saved snapshot of the whole project, with a note. One per phase. |
 | Push | Sending commits to GitHub. |
 | Repository | The project folder together with its saved history. |
-| Dependency | Someone else's code that a project needs. This game has none. |
+| Dependency | Someone else's code that a project needs. This game has none. The browser checks use Playwright where it is already installed, but the project does not list it (Q12). |

@@ -16,10 +16,19 @@
 // and then ends a little differently: startedAtTick in the result says so.)
 //   const { playThroughUi } = await import('/tools/ui-playthrough.js');
 //   await playThroughUi(window.harborfall);
+// `node tools/browser-checks.mjs` runs it for every build order in a browser
+// with no window, and compares each game with the bot's at the same tick.
+//
+// It plays up to the win and stops there, as the bot does unless an order asks
+// to play on. It can build on the home island, upgrade houses and give trade
+// orders. A step it cannot do yet (founding the second island, building there,
+// an order for your own ship) stops it with an error that has `cannotDo: true`,
+// rather than being done some other way.
 
 import { createPlanner } from './bot/planner.js';
 import { expandOrder } from './bot/bot.js';
-import { buildingAt, canUpgrade, getSummary, step } from '../src/sim/index.js';
+import { fingerprint } from './compare-games.js';
+import { HOME, buildingAt, canUpgrade, getSummary, step } from '../src/sim/index.js';
 import { centerOnTile, worldToScreen } from '../src/render/camera.js';
 import { tileToWorld } from '../src/render/iso.js';
 import { buildingVisual } from '../src/render/visuals.js';
@@ -82,14 +91,18 @@ export async function playThroughUi({ game, camera, renderer, ui, loop }, orderN
     counts.menuClicks++;
   };
   // While it waits it checks the carts every second, as the bot does (see checkCarts).
+  // Once the game is won it does nothing more, as the bot does. The win is
+  // checked before `ready`: until Phase 37 a step that became possible in the
+  // same second as the win was still done, and bread-first ended one house
+  // upgrade ahead of the bot (DECISIONS.md D401).
   const wait = (ready, label) => {
-    while (!ready()) {
-      if (state.tick >= maxTicks) throw new Error(`Ran out of time waiting for: ${label}`);
+    for (;;) {
       if (state.won) return false;
+      if (ready()) return true;
+      if (state.tick >= maxTicks) throw new Error(`Ran out of time waiting for: ${label}`);
       for (let i = 0; i < rules.ticksPerSecond; i++) step(game);
       checkCarts();
     }
-    return true;
   };
 
   // ---- the actions -----------------------------------------------------------
@@ -211,13 +224,24 @@ export async function playThroughUi({ game, camera, renderer, ui, loop }, orderN
   // runs can be compared tick for tick.
   while (state.tick % rules.ticksPerSecond !== 0) step(game);
 
-  for (const s of steps) {
+  // A step this script has not learned stops it, rather than being done some
+  // other way. Until Phase 37 every step it did not know was taken as a house
+  // upgrade, so the vintners order went wrong at its first island step without
+  // saying so (DECISIONS.md D400).
+  const cannotDo = (s, number) => {
+    const error = new Error(`The click-through script cannot do step ${number} yet: "${s.label}". It can only build on the home island, upgrade houses and give trade orders.`);
+    error.cannotDo = true;
+    throw error;
+  };
+
+  for (const [i, s] of steps.entries()) {
     if (state.won) break;
     checkCarts();
     if (state.won) break;
-    if (s.kind === 'build') build(s.building);
+    if (s.kind === 'build' && s.island === HOME) build(s.building);
     else if (s.kind === 'trade') tradeOrder(s);
-    else upgrade(s.to ?? null);
+    else if (s.kind === 'upgrade') upgrade(s.to ?? null);
+    else cannotDo(s, i + 1);
   }
   wait(() => state.won, 'the win');
   ui.frame(0);
@@ -254,12 +278,6 @@ function straightRuns(tiles) {
   return runs;
 }
 
-// A short number that changes if anything in the text changes.
-export function fingerprint(text) {
-  let hash = 2166136261;
-  for (let i = 0; i < text.length; i++) {
-    hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return (hash >>> 0).toString(16);
-}
+// A short number that changes if anything in the text changes. It lives in
+// compare-games.js since Phase 37; this keeps the old way of importing it.
+export { fingerprint };

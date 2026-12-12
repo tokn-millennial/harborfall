@@ -28,10 +28,11 @@ Harborfall is a small Anno-style city builder for desktop browsers. The owner is
 
 ## Commands
 
-- `node --test` runs all tests (652 at the end of Phase 36).
+- `node --test` runs all tests (665 at the end of Phase 37).
 - Before measuring anything on screen, call `window.harborfall.ui.frame(0)`: a hidden pane may not have drawn yet, and an empty top bar always seems to fit.
 - Port 5173 is Colin's server. If it is down, serve a copy on another port (`PORT=5174 node serve.mjs`, in the background) and stop it after.
 - Run the click-through test on `?fresh&paused`, so it starts at tick 0. Its result reports `startedAtTick`. They must all pass before a gate.
+- `node tools/browser-checks.mjs` runs the browser checks below with no window, where Playwright is installed (Claude's cloud computers): every build order through the buttons, each compared with the bot's game at the same tick, then random input on `?fresh` and `?demo`, then the console. It must report 0 failed before a gate. `--order <name>` checks one order. It starts its own server on a free port. Never install Playwright on the owner's computer without asking (Q12).
 - `node tools/bot.mjs` plays a full headless game (also `careless`, `bread-first`, `--seed N`, `--pace typical`, `--steps`, `--map`). The standard order must still win inside 25 to 40 minutes. It is the balance gate, and `tests/bot.test.js` checks it.
 - `node tools/tune.mjs` compares balance variants. `node tools/pace.mjs` estimates a person's time. `node tools/print-map.mjs` prints the island.
 - `node serve.mjs` serves the game at `http://localhost:5173`, which opens on the title screen and saves the game in the browser. `?demo` shows a finished town. `?fresh` opens a new game with no title screen. Neither of those two ever saves.
@@ -78,9 +79,10 @@ Update these in the same phase as the change, before the gate:
 - A scenario, like a difficulty, is written into the data before the rules are made (`withScenario` in `src/sim/rules.js`). Never add an "if this scenario" to the simulation. The standard game must play the same with or without the scenarios in the data, and `tests/scenarios.test.js` checks it.
 - Before setting a scenario's numbers or medal times, let the bot play it at an instant, a typical and a slow pace (`--pace`). A set-up that wins at one pace and sticks at another is too fragile to ship.
 - `?fresh&scenario=<id>` opens a scenario on the test page. A bot build order may carry `"scenario": "<id>"`.
-- When you teach the bot something new about build orders, teach `tools/ui-playthrough.js` the same thing in the same change. In Phases 12 to 16 it ignored `"to"` on an upgrade step and nobody noticed, because no order depended on it.
+- When you teach the bot something new about build orders, teach `tools/ui-playthrough.js` the same thing in the same change. In Phases 12 to 16 it ignored `"to"` on an upgrade step and nobody noticed, because no order depended on it. Phases 22 to 26 taught the bot the second island and the ship but not the script, which took those steps as upgrades. Since Phase 37 it refuses a step it does not know (`cannotDo`), and the vintners order shows as not checked until the script learns the second island.
 - Trade must stay a help, not a money machine. `tests/trade.test.js` checks on paper that no building earns more by selling all it makes than its staff would pay in taxes. Run it after changing any price, staff number or production time.
 - A game with no harbour must play exactly as it did before trade existed. Keep `stepTrade` returning early when there is none.
+- The bot stops on the tick of the win; the click-through game ends on the next whole second. Compare the two at the same tick (`tools/compare-games.js`), never by the fingerprints of their last states. In Phase 37 that looked like a bug for a moment.
 - When you wait in the browser for something in the game, give the loop a limit. A loop waiting for a moment that never comes hangs the page, and the only way out is to close the tab.
 - `testGame` and `richGame` in `tests/helpers.js` switch carts off unless you pass `{ carts: true }`. A test of another rule sees goods arrive at once. Games made with `createGame(loadData())` have carts. A test game saved and loaded must be loaded against the same data: `loadGame(withoutCarts(loadData()), save)`.
 - A cart must never be able to get stuck. Before changing `stepCarts`, read `DECISIONS.md` D260: the first version starved the bot's town.

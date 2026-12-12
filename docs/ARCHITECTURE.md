@@ -135,10 +135,12 @@ Harborfall/
     pace.mjs              Estimates a person's time to win by adding human delays to the bot.
     ui-playthrough.js     Plays a whole game through the real UI, in the browser.
     ui-monkey.js          Throws thousands of random clicks, drags and keys at the UI.
+    browser-checks.mjs    Runs the two above in a browser with no window, for every build order, and says pass or fail.
+    compare-games.js      Compares two games and names where they differ. Pure, so it is tested in Node.
     bot/
       bot.js              Follows a build order, waits when it cannot afford a step.
       planner.js          Picks building sites and road routes.
-      orders/             Build orders as JSON: standard, careless, bread-first.
+      orders/             Build orders as JSON: standard, careless, bread-first, artisans, merchant, and one per scenario.
       paces.json          How fast a person acts: brisk, typical, slow. These are guesses.
 
   tests/                  One file per system. Run with: node --test
@@ -328,6 +330,7 @@ All tests run with `node --test` and need no browser.
 | `guide.test.js` | The shipped guide has no mistakes, and 23 kinds of mistake are each refused with a sentence. Each kind of test counts the right thing. Steps are ticked and never unticked. A full winning game finishes the guide. The guide never changes the game and is not one of the rules. |
 | `sound.test.js` | Every sound is short, not too loud, and starts and ends in silence so it cannot click. Good news rises and bad news falls. The sea loops with no join. With a stand-in for the browser: nothing plays before the first click, the same sound cannot pile up, muting silences everything, and a browser with no sound causes no error. |
 | `life.test.js` | Walkers and carts only ever stand on roads, and boats only on water. A cart carries what its producer made and ends beside a warehouse. A boat goes out and comes home with the fisherman's work. Nothing moves while paused. A game with life ends identical to one without. Removing roads, loading another game and a jump in time cause no error. |
+| `compare-games.test.js` | The comparison behind the browser checks finds each kind of difference (a changed value, an entry on one side only, a longer list, a list against an object, 0 against null) and names it by its full path. The undo history is kept apart. It changes neither game. |
 | `art.test.js` | Every building and house tier has a drawing. Every drawing runs in every state, uses only valid colors and stays inside its own plot. A building with no drawing falls back to a box. Stored pictures change only when the look changes. Drawing never changes the game. |
 
 Later phases add:
@@ -369,7 +372,7 @@ Two queries were added to the simulation's public face for the UI: `buildingIssu
 
 ### The UI playthrough
 
-`tools/ui-playthrough.js` plays the standard build order through the real UI. It clicks menu buttons, clicks and drags on the canvas, selects houses by their roofs and presses Upgrade. Only the passing of time is done directly. It is run from the browser console and takes about a fifth of a second.
+`tools/ui-playthrough.js` plays a build order (the standard one unless another is named) through the real UI. It clicks menu buttons, clicks and drags on the canvas, selects houses by their roofs and presses Upgrade. Only the passing of time is done directly. It is run from the browser console, or for every order by `tools/browser-checks.mjs` (section 40), and takes about a second.
 
 It ends in exactly the same game state as the headless bot. That is strong evidence that every UI action does what the matching command does. It is not evidence about how the game feels to a person.
 
@@ -723,3 +726,16 @@ Phase 36 changed `src/sim/undo.js`, `src/sim/commands.js`, `src/sim/state.js`, `
 - **Checking saves**: `undoProblem` checks both lists. The newest record is checked against the game as it stands; older ones for their shape only (a newer record may still stand on top of them, so for example a closing undone later need not match the building now). Redo entries must hold a command that can be redone and a kind that command can leave.
 - **Tests**: `snapshot` in `tests/helpers.js` now leaves out `undoOlder` and `redo`, the history, so tests that an undo puts the island back exactly still hold; `fullSnapshot` keeps everything, and the new tests use it for saving, loading and two games matching.
 - **`undoSteps`** is in `LOOKS_ONLY` in `rules.js`, like `undoSeconds`: not part of the rules stamp.
+
+## 40. Browser checks that run themselves
+
+Phase 37 added `tools/browser-checks.mjs`, `tools/compare-games.js` and `tests/compare-games.test.js`, and changed `tools/ui-playthrough.js`. Nothing in `src/` or `data/` changed.
+
+- **What it runs.** For each build order in `tools/bot/orders/`, standard first: a new page on `?fresh&paused` (with `&scenario=` for an order that names one), and `playThroughUi` in it. Then, in Node, the bot plays the same order on the same data, told to stop at the win (`pastWin: false`), and its game is stepped to the page's last tick. `compareGames` compares the two. After the orders: `monkey` on `?fresh` and on `?demo`, then everything the pages wrote to the console.
+- **Why the bot's game is stepped on.** The bot stops on the tick of the win. The click-through script ends on the next whole second. Their last states differ by those few ticks, so their fingerprints never match. At the same tick they are the same.
+- **Playwright** is loaded with `require`, which finds a copy installed for the whole computer through `NODE_PATH`; `import` does not look there. If there is none, the script says so and ends with 2. The project lists no dependency (Q12).
+- **The server** is `serve.mjs`, started as a child process with `PORT` set to a port the computer reports free, so never 5173 (D398). It is stopped at the end, after an error, and on Ctrl+C.
+- **The comparison** walks both games and names each difference by its path, such as `buildings[27].house.tier`, with both values. A missing entry and an empty one are the same, as they are after JSON. `undo`, `undoOlder` and `redo` are compared apart (D399), as `snapshot` in `tests/helpers.js` already leaves the history out: the click-through script lays a bent road as straight drags, one undo record each. A game that differs only there passes, with a note. If all values match but the text does not, the entries are in another order; that passes with a note too.
+- **The click-through script** now checks the win before it acts, in `wait` (D401). It stops with an error that carries `cannotDo: true` on a step it cannot do: `found`, `ship`, or a building on the second island (D400). The checks show such an order as "not checked". `fingerprint` moved to `compare-games.js`; the script still exports it (D405).
+- **Results**: one line per check, `pass`, `FAIL` or `skip`, then a count. It ends with 0 (nothing failed), 1 (something failed) or 2 (it could not run) (D404).
+- **Limits.** The page draws with no graphics card, so nothing here says how the game looks or how fast it draws. The click-through script stops at the win, so nothing after the win is checked through the buttons.
