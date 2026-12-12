@@ -8,8 +8,8 @@ Read `HANDOFF.md` first if you are picking the project up after a break.
 
 ## Where the project stands
 
-- **Done:** the whole Version 1 slice from the brief (Phases 0 to 5), a polish pass (Phase 6), drawn art with a new theme (Phase 7), saving, a title screen and a choice of island (Phase 8), people, carts and boats on the map (Phase 9), sound (Phase 10), undo with a first-game guide (Phase 11), a third kind of resident with a goal after the win (Phase 12), difficulty settings with two touches to the look (Phase 13), dust, chimney smoke and day and night (Phase 14), staff for buildings (Phase 15), closing a building for now (Phase 16), three scenarios with medals (Phase 17), a harbour with a trade ship (Phase 18), carts that carry goods by road (Phase 19), materials carried to workshops (Phase 20), an art and design pass (Phase 21), a second island with your own ship (Phase 22), grapes and wine from that island (Phase 23), a level your ship keeps back (Phase 24), cart reach shown while placing (Phase 25), a fourth scenario, the vintners (Phase 26), trade prices that move (Phase 27), a best time with an island number box (Phase 28), rounded ground, smooth roads and varied houses (Phase 29), natural forests and meadows (Phase 30), more detailed buildings (Phase 31), people with character and the rest of the buildings redrawn (Phase 32), windows that light at dusk with light at night (Phase 33), errands and street lamps (Phase 34), roads that follow the pointer (Phase 35), and undo several steps with redo (Phase 36).
-- **Proven by machines:** 652 automated tests pass. A bot wins in 28.9 minutes. A script wins through the real UI and ends in exactly the bot's game.
+- **Done:** the whole Version 1 slice from the brief (Phases 0 to 5), a polish pass (Phase 6), drawn art with a new theme (Phase 7), saving, a title screen and a choice of island (Phase 8), people, carts and boats on the map (Phase 9), sound (Phase 10), undo with a first-game guide (Phase 11), a third kind of resident with a goal after the win (Phase 12), difficulty settings with two touches to the look (Phase 13), dust, chimney smoke and day and night (Phase 14), staff for buildings (Phase 15), closing a building for now (Phase 16), three scenarios with medals (Phase 17), a harbour with a trade ship (Phase 18), carts that carry goods by road (Phase 19), materials carried to workshops (Phase 20), an art and design pass (Phase 21), a second island with your own ship (Phase 22), grapes and wine from that island (Phase 23), a level your ship keeps back (Phase 24), cart reach shown while placing (Phase 25), a fourth scenario, the vintners (Phase 26), trade prices that move (Phase 27), a best time with an island number box (Phase 28), rounded ground, smooth roads and varied houses (Phase 29), natural forests and meadows (Phase 30), more detailed buildings (Phase 31), people with character and the rest of the buildings redrawn (Phase 32), windows that light at dusk with light at night (Phase 33), errands and street lamps (Phase 34), roads that follow the pointer (Phase 35), undo several steps with redo (Phase 36), and browser checks that run themselves (Phase 37).
+- **Proven by machines:** 665 automated tests pass. A bot wins in 28.9 minutes. Seven build orders win through the real UI and end in the bot's game, and one command checks it (Phase 37).
 - **Checked by you:** you played for about 40 minutes on 2026-11-12. The game runs smoothly and the figures move well.
 - **Still not known:** whether you won and how long it took, how the sounds are, whether the guide helps someone new, and how any of it works on a Mac.
 
@@ -59,7 +59,8 @@ Each phase so far took one long working session. The sizes compare with that.
 | 34 | **Done, unplayed.** Errands, and street lamps (leftovers of C1 and C3) | Small | Needed no choice from you. |
 | 35 | **Done, unplayed.** Roads that follow the pointer (from the upkeep list) | Small | Needed no choice from you. |
 | 36 | **Done, unplayed.** Undo several steps, and redo (the rest of B3) | Small | Needed no choice from you. |
-| 37 onward | Your notes from playing, or the rest of the list below | | What is left needs your say, and the game most needs a person to play it. |
+| 37 | **Done.** Browser checks that run themselves (from the upkeep list) | Small | You chose it (Q12). There is nothing new to play: it checks the game and does not change it. |
+| 38 onward | Your notes from playing, or the rest of the list below | | What is left needs your say, and the game most needs a person to play it. |
 | Any time | Put it online (E1) | Small | Independent of the rest. Read the privacy note there first. |
 
 ---
@@ -223,7 +224,8 @@ These are not features. They are debts and loose ends, smallest first.
 | Bad openings recover slowly | A reckless start still wins but takes over 50 minutes. Open since Phase 5. A larger safety-net income early on would ease it. Data only. |
 | ~~Roads bend once per drag~~ | Done in Phase 35: a dragged road follows the pointer; Shift gives a straight line. |
 | Older houses eat first | Simple and predictable, not fair. Matters more once there are more needs. |
-| Browser checks are run by hand | The UI playthrough and the random-input test are pasted into the browser console. Running them automatically needs a browser-driving tool such as Playwright. That would be the project's first dependency, used for testing only and never shipped with the game. Your call. |
+| ~~Browser checks are run by hand~~ | Done in Phase 37 where Playwright is installed: `node tools/browser-checks.mjs`. On your computer they are still run by hand (Q12). |
+| The click-through script stops at the second island | It cannot settle the second island, build there or give ship orders. So the vintners order, and the part of the artisans order after the win, are not checked through the buttons (D400). Teaching it means placing buildings on the second island and setting ship orders by clicks. Small to medium. |
 | The bot plays one fixed style | Good for finding balance problems, weak at finding confusing design. A second bot that plays badly on purpose would widen the net. |
 | Memory use of the ground pictures | About 90 MB on a sharp screen. Fine on a desktop, worth a look before any tablet work. |
 
@@ -231,10 +233,10 @@ These are not features. They are debts and loose ends, smallest first.
 
 One line is enough. For example:
 
-> Phase 37: I played a full game. It took 41 minutes. Notes: (your notes). Plan the fixes and show me the plan first.
+> Phase 38: I played a full game. It took 41 minutes. Notes: (your notes). Plan the fixes and show me the plan first.
 
 or
 
-> Phase 37: a way to lose (D5). Ask me what you need first.
+> Phase 38: a way to lose (D5). Ask me what you need first.
 
 The helper should then follow the working rules in `HANDOFF.md` section 6: plan first, one feature at a time, test everything itself, stop at the gate with the five-part report, and commit only after you approve.

@@ -2380,3 +2380,71 @@ Older tests changed: the shared `snapshot` helper leaves out the two new history
 - **Fertile land** is still as it was (D366).
 
 **After the gate:** committed and pushed on your "Commit and push".
+
+## Phase 37: Browser checks that run themselves
+
+Date: 2026-12-12. Status: approved by Colin with no changes ("approved, commit and push"). Built in a cloud session, not on your computer.
+
+**Turns used:** 3. "hey" (I reported where the project stands and offered five options), "proceed" (I took option 2, made a trial and showed the plan), and "approved, Playwright only if installed, include other build orders" (the build). Built by Claude Opus 5.5.
+
+**How I chose.** "Proceed" did not name an option. I took the one that needed neither your notes from playing nor new rules (D397), and showed the plan before any code. You answered Q12: Playwright only where it is already installed, and the other build orders too.
+
+**What was built** (`ARCHITECTURE.md` section 40)
+- `node tools/browser-checks.mjs`: one command that plays every build order through the real buttons in a browser with no window, compares each game with the bot's at the same tick, throws random input at `?fresh` and `?demo`, and reads the browser console. One line per check, `pass`, `FAIL` or `skip`, then a count. About half a minute.
+- `tools/compare-games.js`: compares two games and names each difference by its path, with both values. The undo history is compared apart (D399).
+- Two fixes in the click-through script, both unlisted extras: it no longer acts after the win (D401), and it stops with a clear message on a step it has not learned, where it used to take any such step as a house upgrade (D400).
+- Unlisted extras in the tool: `--actions` and `--seed` (D403), and the exit codes 0, 1 and 2 (D404).
+- Document fixes found on the way, from earlier phases: three bot figures in `HANDOFF.md` (merchant 31.5, not 31.9; island 42 at 26.0, not 25.9; 100 Artisans at 59.4, not 55.2), its size line (196 files; there were 218), and two known issues that were no longer true (undo of one step only, roads that bend once).
+
+**Automated tests: 665 pass, 0 fail.** 652 from before plus 13 new in `tests/compare-games.test.js`: two copies of a game are the same; one tick on is different and the tick is named; a deep difference is named by its full path with both values; an entry on one side only and a longer list are found; a missing entry equals an empty one; a list against an object, 0 against null and "1" against 1 are different; the order of entries does not matter; a difference only in the undo history leaves the world the same; the undo keys are exactly the ones a real game keeps; only the first few differences are listed but all are counted; long values are cut short; the comparison changes neither game; the fingerprint is the same hash as before. No older test changed.
+
+**Did the tests mean anything?** Eight breaks in `compare-games.js`, each caught:
+
+| Break | Tests that failed |
+|---|---|
+| Undo history counted as the world | 1 |
+| Entries only on the second side missed | 1 |
+| A longer list on the second side missed | 2 |
+| No limit on the listed differences | 1 |
+| Long values not cut short | 1 |
+| A list and an object taken as alike | 1 |
+| Loose equality (0 equals null) | 1 |
+| A different fingerprint hash | 1 |
+
+And the tool itself, with the old wait loop put back for one run: `FAIL` on bread-first, naming the extra house upgrade, the coins and the planks, and exit code 1.
+
+**Balance.** Nothing in `src/` or `data/` changed. The rules stamp is `4b17cc837fd7bffb` before and after, so saved games still load. The bot still wins at 28.9 minutes.
+
+**Browser checks** (headless Chromium 158 on the cloud computer, the tool's own server on a free port)
+
+| Check | How | Result |
+|---|---|---|
+| Every build order through the real buttons | `node tools/browser-checks.mjs` | 7 pass. Standard, artisans, bread-first, careless, guild and merchant are the same game as the bot's. Village is the same town; only its undo history differs (D399). Vintners not checked (D400). |
+| Random input | 2,500 actions with seed 1, and 5,000 with seed 3, on `?fresh` and `?demo` | No errors. |
+| The error console | Every page the tool opened | Empty. |
+| Two full runs | Same command twice | The same results. |
+| No Playwright | `NODE_PATH` emptied | A plain message, exit code 2. |
+| Bad options | `--order nope`, `--actions x`, `--order` with nothing after it, `--fast`, `--seed 0` | A plain message each, exit code 2. |
+| A server already on 5173 | A stand-in server of mine on 5173, then the tool | The tool used its own port; 5173 answered before and after. |
+| Ctrl+C in the middle | Sent while the orders ran | Exit code 130, its server gone at once. The browser's own processes ended within about 3 seconds. |
+| A picture | The win screen at the end of the click-through game, 1280 x 720 | `docs/screenshots/phase37-win-after-click-through.jpg`. Won at 28:55. |
+
+**Found along the way**
+- **A false alarm, checked before reporting.** In the first trial the fingerprints of the click-through game and the bot's game did not match. The cause: the bot stops on the tick of the win, the click-through game on the next whole second. At the same tick they are identical. The tool steps the bot's game on before comparing.
+- **A real bug in the click-through script** (D401). In the second of the win it could still act. On bread-first it made one more house upgrade than the bot. It never showed before: this log has no earlier click-through run of bread-first, and on the orders that were run, the win falls in a second when no step is ready.
+- **A silent gap in the click-through script** (D400). It took every step it did not know as a house upgrade. The vintners order therefore went wrong at once and failed later with "No site for vineyard". The second island was taught to the bot in Phases 22 to 26 but never to the script.
+- **Already out of date in `HANDOFF.md`:** three bot figures, the size line and two known issues (see above).
+- **Seen in the picture:** at 1280 pixels wide, with the fonts on this computer, "Warehouse" and "Lumberjack" run past the edges of their buttons. Not checked with your fonts. Not changed.
+
+**Decisions made:** 9 (D397 to D405), and your Q12.
+
+**Weak or unfinished**
+- **The vintners order is not checked through the buttons,** and neither is the part of the artisans order after the win. The script would need to learn to settle the second island and to set ship orders by clicks.
+- **The undo history is not held to the bot's** when roads are bent (D399). A bug that only shows in the undo list of a bent road would pass here; `tests/undo.test.js` covers undo itself.
+- **It runs only where Playwright is installed.** On your computer the checks are still pasted by hand.
+- **It says nothing about looks, sound or speed.** The browser here draws with no graphics card.
+- **The window is fixed at 1600 x 900.** A narrower window is not checked.
+
+**What I would change.** Teach the click-through script the second island next, so the vintners order and the second act can be checked through the buttons. It is the one order the new command cannot check yet.
+
+**After the gate:** committed and pushed on your "approved, commit and push".
